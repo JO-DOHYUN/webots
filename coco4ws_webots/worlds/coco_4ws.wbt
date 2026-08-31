@@ -1,0 +1,328 @@
+#VRML_SIM R2025a utf8
+
+WorldInfo {
+  info [
+    "COCO 3.0-inspired compact 4WS geometry/physics demo"
+    "Front and rear steer in equal-magnitude counter-phase around one common ICR."
+    "Edit controllers/coco4ws/user_config.py for normal parameter changes."
+  ]
+  title "COCO 3.0-inspired 4WS circle test"
+  basicTimeStep 16
+  coordinateSystem "NUE"
+}
+
+Viewpoint {
+  orientation -0.354 0.912 0.207 1.34
+  position -3.15 2.75 3.50
+}
+
+Background {
+  skyColor [
+    0.92 0.95 0.97
+  ]
+}
+
+DirectionalLight {
+  direction -0.4 -1 -0.3
+  intensity 1.2
+  castShadows TRUE
+}
+
+# Ground
+DEF GROUND Solid {
+  translation 0 -0.035 0
+  children [
+    DEF GROUND_SHAPE Shape {
+      appearance PBRAppearance {
+        baseColor 0.72 0.74 0.72
+        roughness 0.95
+        metalness 0
+      }
+      geometry Box {
+        size 12 0.07 12
+      }
+    }
+  ]
+  boundingObject USE GROUND_SHAPE
+}
+
+# Simple start reference cross at the vehicle geometric center.
+Pose {
+  translation 0 0.006 0
+  children [
+    Shape {
+      appearance PBRAppearance { baseColor 0.95 0.25 0.12 roughness 1 metalness 0 }
+      geometry Box { size 0.34 0.008 0.025 }
+    }
+    Shape {
+      appearance PBRAppearance { baseColor 0.95 0.25 0.12 roughness 1 metalness 0 }
+      geometry Box { size 0.025 0.008 0.34 }
+    }
+  ]
+}
+
+DEF CAR Robot {
+  translation 0 0.1928 0
+  supervisor TRUE
+  controller "coco4ws"
+  name "COCO 3.0-inspired 4WS demo"
+  children [
+    # Lower chassis. This visual Shape is also the main-body collision object.
+    Pose {
+      translation 0 0.10 0
+      children [
+        DEF CHASSIS_SHAPE Shape {
+          appearance PBRAppearance {
+            baseColor 0.10 0.30 0.18
+            roughness 0.58
+            metalness 0.05
+          }
+          geometry DEF CHASSIS_BOX Box {
+            size 1.56 0.14 0.825
+          }
+        }
+      ]
+    }
+
+    # Refrigerated cabinet: intentionally simple but proportioned like a compact COCO cart.
+    DEF CARGO_POSE Pose {
+      translation 0.221 0.434 0
+      children [
+        Shape {
+          appearance PBRAppearance {
+            baseColor 0.94 0.95 0.91
+            roughness 0.48
+            metalness 0.05
+          }
+          geometry DEF CARGO_BOX Box {
+            size 1.003 0.649 0.742
+          }
+        }
+        Pose {
+          translation 0.0 0.335 0
+          children [
+            Shape {
+              appearance PBRAppearance { baseColor 0.13 0.39 0.22 roughness 0.55 metalness 0 }
+              geometry Box { size 0.86 0.035 0.66 }
+            }
+          ]
+        }
+      ]
+    }
+
+    # Rear standing deck.
+    DEF DECK_POSE Pose {
+      translation -0.595 0.11 0
+      children [
+        Shape {
+          appearance PBRAppearance { baseColor 0.18 0.20 0.18 roughness 0.85 metalness 0 }
+          geometry DEF DECK_BOX Box { size 0.459 0.055 0.615 }
+        }
+      ]
+    }
+
+    # Minimal handlebar/steering-column silhouette; decorative only.
+    Pose {
+      translation -0.48 0.52 0
+      children [
+        Shape {
+          appearance PBRAppearance { baseColor 0.15 0.17 0.16 roughness 0.65 metalness 0.35 }
+          geometry Box { size 0.045 0.67 0.045 }
+        }
+        Pose {
+          translation 0 0.30 0
+          children [
+            Shape {
+              appearance PBRAppearance { baseColor 0.10 0.12 0.11 roughness 0.7 metalness 0.2 }
+              geometry Box { size 0.09 0.045 0.48 }
+            }
+          ]
+        }
+      ]
+    }
+
+    # Vehicle geometric-center marker.
+    Pose {
+      translation 0 0.19 0
+      children [
+        Shape {
+          appearance PBRAppearance { baseColor 1 0.25 0.05 roughness 0.5 metalness 0 }
+          geometry Sphere { radius 0.032 subdivision 2 }
+        }
+      ]
+    }
+
+    GPS { name "gps" }
+    InertialUnit { name "imu" }
+
+    # -----------------------------------------------------------------------
+    # FRONT LEFT
+    # -----------------------------------------------------------------------
+    HingeJoint {
+      jointParameters DEF FL_STEER_PARAM HingeJointParameters {
+        axis 0 1 0
+        anchor 0.55 0 -0.37
+        dampingConstant 5
+      }
+      device [
+        RotationalMotor { name "fl_steer" maxVelocity 5 maxTorque 500 minPosition -1.29154 maxPosition 1.29154 }
+      ]
+      endPoint DEF FL_KNUCKLE Solid {
+        translation 0.55 0 -0.37
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.23 0.24 0.23 roughness 0.7 metalness 0.5 }
+            geometry Box { size 0.065 0.070 0.055 }
+          }
+          HingeJoint {
+            jointParameters HingeJointParameters { axis 0 0 1 anchor 0 0 0 dampingConstant 0.02 }
+            device [ RotationalMotor { name "fl_wheel" maxVelocity 30 maxTorque 650 } ]
+            endPoint Solid {
+              rotation 1 0 0 1.57079632679
+              children [
+                DEF FL_WHEEL_SHAPE Shape {
+                  appearance PBRAppearance { baseColor 0.035 0.035 0.035 roughness 0.95 metalness 0 }
+                  geometry DEF FL_TIRE Cylinder { height 0.09 radius 0.1778 subdivision 32 }
+                }
+              ]
+              boundingObject USE FL_WHEEL_SHAPE
+              physics DEF FL_WHEEL_PHYSICS Physics { density -1 mass 4 }
+            }
+          }
+        ]
+        boundingObject Box { size 0.065 0.070 0.055 }
+        physics DEF FL_KNUCKLE_PHYSICS Physics { density -1 mass 2 }
+      }
+    }
+
+    # FRONT RIGHT
+    HingeJoint {
+      jointParameters DEF FR_STEER_PARAM HingeJointParameters {
+        axis 0 1 0
+        anchor 0.55 0 0.37
+        dampingConstant 5
+      }
+      device [
+        RotationalMotor { name "fr_steer" maxVelocity 5 maxTorque 500 minPosition -1.29154 maxPosition 1.29154 }
+      ]
+      endPoint DEF FR_KNUCKLE Solid {
+        translation 0.55 0 0.37
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.23 0.24 0.23 roughness 0.7 metalness 0.5 }
+            geometry Box { size 0.065 0.070 0.055 }
+          }
+          HingeJoint {
+            jointParameters HingeJointParameters { axis 0 0 1 anchor 0 0 0 dampingConstant 0.02 }
+            device [ RotationalMotor { name "fr_wheel" maxVelocity 30 maxTorque 650 } ]
+            endPoint Solid {
+              rotation 1 0 0 1.57079632679
+              children [
+                DEF FR_WHEEL_SHAPE Shape {
+                  appearance PBRAppearance { baseColor 0.035 0.035 0.035 roughness 0.95 metalness 0 }
+                  geometry DEF FR_TIRE Cylinder { height 0.09 radius 0.1778 subdivision 32 }
+                }
+              ]
+              boundingObject USE FR_WHEEL_SHAPE
+              physics DEF FR_WHEEL_PHYSICS Physics { density -1 mass 4 }
+            }
+          }
+        ]
+        boundingObject Box { size 0.065 0.070 0.055 }
+        physics DEF FR_KNUCKLE_PHYSICS Physics { density -1 mass 2 }
+      }
+    }
+
+    # REAR LEFT
+    HingeJoint {
+      jointParameters DEF RL_STEER_PARAM HingeJointParameters {
+        axis 0 1 0
+        anchor -0.55 0 -0.37
+        dampingConstant 5
+      }
+      device [
+        RotationalMotor { name "rl_steer" maxVelocity 5 maxTorque 500 minPosition -1.29154 maxPosition 1.29154 }
+      ]
+      endPoint DEF RL_KNUCKLE Solid {
+        translation -0.55 0 -0.37
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.23 0.24 0.23 roughness 0.7 metalness 0.5 }
+            geometry Box { size 0.065 0.070 0.055 }
+          }
+          HingeJoint {
+            jointParameters HingeJointParameters { axis 0 0 1 anchor 0 0 0 dampingConstant 0.02 }
+            device [ RotationalMotor { name "rl_wheel" maxVelocity 30 maxTorque 650 } ]
+            endPoint Solid {
+              rotation 1 0 0 1.57079632679
+              children [
+                DEF RL_WHEEL_SHAPE Shape {
+                  appearance PBRAppearance { baseColor 0.035 0.035 0.035 roughness 0.95 metalness 0 }
+                  geometry DEF RL_TIRE Cylinder { height 0.09 radius 0.1778 subdivision 32 }
+                }
+              ]
+              boundingObject USE RL_WHEEL_SHAPE
+              physics DEF RL_WHEEL_PHYSICS Physics { density -1 mass 4 }
+            }
+          }
+        ]
+        boundingObject Box { size 0.065 0.070 0.055 }
+        physics DEF RL_KNUCKLE_PHYSICS Physics { density -1 mass 2 }
+      }
+    }
+
+    # REAR RIGHT
+    HingeJoint {
+      jointParameters DEF RR_STEER_PARAM HingeJointParameters {
+        axis 0 1 0
+        anchor -0.55 0 0.37
+        dampingConstant 5
+      }
+      device [
+        RotationalMotor { name "rr_steer" maxVelocity 5 maxTorque 500 minPosition -1.29154 maxPosition 1.29154 }
+      ]
+      endPoint DEF RR_KNUCKLE Solid {
+        translation -0.55 0 0.37
+        children [
+          Shape {
+            appearance PBRAppearance { baseColor 0.23 0.24 0.23 roughness 0.7 metalness 0.5 }
+            geometry Box { size 0.065 0.070 0.055 }
+          }
+          HingeJoint {
+            jointParameters HingeJointParameters { axis 0 0 1 anchor 0 0 0 dampingConstant 0.02 }
+            device [ RotationalMotor { name "rr_wheel" maxVelocity 30 maxTorque 650 } ]
+            endPoint Solid {
+              rotation 1 0 0 1.57079632679
+              children [
+                DEF RR_WHEEL_SHAPE Shape {
+                  appearance PBRAppearance { baseColor 0.035 0.035 0.035 roughness 0.95 metalness 0 }
+                  geometry DEF RR_TIRE Cylinder { height 0.09 radius 0.1778 subdivision 32 }
+                }
+              ]
+              boundingObject USE RR_WHEEL_SHAPE
+              physics DEF RR_WHEEL_PHYSICS Physics { density -1 mass 4 }
+            }
+          }
+        ]
+        boundingObject Box { size 0.065 0.070 0.055 }
+        physics DEF RR_KNUCKLE_PHYSICS Physics { density -1 mass 2 }
+      }
+    }
+  ]
+
+  # Deliberately simple main collision volume: enough for an empty-floor circle test.
+  boundingObject Pose {
+    translation 0 0.10 0
+    children [
+      Shape {
+        geometry DEF MAIN_COLLISION_BOX Box { size 1.56 0.14 0.825 }
+      }
+    ]
+  }
+  physics DEF CAR_PHYSICS Physics {
+    density -1
+    mass 396
+    centerOfMass [ 0.06 0.28 0 ]
+    damping Damping { linear 0.05 angular 0.08 }
+  }
+}
